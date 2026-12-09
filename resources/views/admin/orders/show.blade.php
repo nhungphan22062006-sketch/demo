@@ -176,6 +176,22 @@
                             </a>
                         @endif
                     @endif
+                    @if($order->feedback->admin_reply)
+                        <div class="mt-3 p-3 rounded-3 bg-white border border-success-subtle">
+                            <div class="d-flex justify-content-between align-items-center small text-success fw-bold mb-1">
+                                <span><i class="bi bi-reply-fill me-1"></i> Phản hồi từ {{ $order->feedback->repliedBy?->name ?? 'Quản trị viên' }}</span>
+                                <span class="text-muted fw-normal">{{ $order->feedback->replied_at?->format('d/m/Y H:i') }}</span>
+                            </div>
+                            <div class="small text-dark" style="white-space: pre-line;">{{ $order->feedback->admin_reply }}</div>
+                        </div>
+                    @endif
+                    @if(Auth::user()->isAdmin())
+                        <div class="mt-3">
+                            <a href="{{ route('admin.order_feedbacks.show', $order->feedback->id) }}" class="btn btn-sm btn-outline-danger rounded-pill px-3">
+                                <i class="bi bi-chat-left-text me-1"></i> {{ $order->feedback->admin_reply ? 'Xem / Sửa phản hồi' : 'Trả lời feedback' }}
+                            </a>
+                        </div>
+                    @endif
                 </div>
             </div>
         @endif

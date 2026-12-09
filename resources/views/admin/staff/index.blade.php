@@ -3,18 +3,29 @@
 @section('title', 'Quản Lý Nhân Sự & Phân Quyền - TATA Admin')
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
     <div>
         <h3 class="fw-bold text-dark mb-1">Nhân Sự &amp; Tài Khoản Quản Trị</h3>
         <p class="text-secondary small mb-0">Quản lý tài khoản Admin và Nhân viên (Staff) vận hành Kênh Quản Trị.</p>
     </div>
-    <a href="{{ route('admin.staff.create') }}" class="btn btn-danger fw-bold rounded-pill px-4">
-        <i class="bi bi-person-plus me-1"></i> Thêm Nhân Sự
-    </a>
+    <div class="d-flex gap-2 flex-wrap">
+        <a href="{{ route('admin.staff.index') }}" class="btn btn-sm {{ !request()->boolean('trashed') ? 'btn-dark' : 'btn-outline-dark' }} rounded-pill px-3">
+            Đang hoạt động
+        </a>
+        <a href="{{ route('admin.staff.index', ['trashed' => 1]) }}" class="btn btn-sm {{ request()->boolean('trashed') ? 'btn-secondary' : 'btn-outline-secondary' }} rounded-pill px-3">
+            <i class="bi bi-trash3 me-1"></i> Đã xóa mềm
+        </a>
+        <a href="{{ route('admin.staff.create') }}" class="btn btn-danger btn-sm fw-bold rounded-pill px-4">
+            <i class="bi bi-person-plus me-1"></i> Thêm Nhân Sự
+        </a>
+    </div>
 </div>
 
 <div class="card border-0 shadow-sm rounded-4 p-3 mb-4 bg-white">
     <form action="{{ route('admin.staff.index') }}" method="GET" class="row g-2 align-items-center">
+        @if(request()->boolean('trashed'))
+            <input type="hidden" name="trashed" value="1">
+        @endif
         <div class="col-md-5">
             <input type="text" name="q" class="form-control" placeholder="Tìm theo tên, email, SĐT..." value="{{ request('q') }}">
         </div>
@@ -68,30 +79,44 @@
                             </span>
                         </td>
                         <td class="text-center">
-                            <span class="badge {{ $member->status === 'active' ? 'bg-success' : 'bg-secondary' }}">
-                                {{ $member->status === 'active' ? 'Hoạt động' : 'Đã khóa' }}
-                            </span>
+                            @if($member->trashed())
+                                <span class="badge bg-dark">Đã xóa mềm</span>
+                            @else
+                                <span class="badge {{ $member->status === 'active' ? 'bg-success' : 'bg-secondary' }}">
+                                    {{ $member->status === 'active' ? 'Hoạt động' : 'Đã khóa' }}
+                                </span>
+                            @endif
                         </td>
                         <td class="text-end pe-3">
                             <div class="d-inline-flex gap-2">
-                                <a href="{{ route('admin.staff.edit', $member->id) }}" class="btn btn-sm btn-outline-primary rounded-pill px-3">
-                                    <i class="bi bi-pencil"></i> Sửa
-                                </a>
-                                @if(Auth::id() !== $member->id)
-                                    <form action="{{ route('admin.staff.toggle', $member->id) }}" method="POST" onsubmit="return confirm('Bạn có chắc muốn đổi trạng thái tài khoản nhân sự này?')">
+                                @if($member->trashed())
+                                    <form action="{{ route('admin.staff.restore', $member->id) }}" method="POST">
                                         @csrf
                                         @method('PATCH')
-                                        <button type="submit" class="btn btn-sm {{ $member->status === 'active' ? 'btn-outline-warning' : 'btn-outline-success' }} rounded-pill px-3">
-                                            {{ $member->status === 'active' ? 'Khóa' : 'Mở khóa' }}
+                                        <button type="submit" class="btn btn-sm btn-outline-success rounded-pill px-3">
+                                            <i class="bi bi-arrow-counterclockwise me-1"></i> Khôi phục
                                         </button>
                                     </form>
-                                    <form action="{{ route('admin.staff.destroy', $member->id) }}" method="POST" onsubmit="return confirm('Bạn có chắc muốn xóa tài khoản nhân sự này?')">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3">
-                                            <i class="bi bi-trash"></i>
-                                        </button>
-                                    </form>
+                                @else
+                                    <a href="{{ route('admin.staff.edit', $member->id) }}" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                                        <i class="bi bi-pencil"></i> Sửa
+                                    </a>
+                                    @if(Auth::id() !== $member->id)
+                                        <form action="{{ route('admin.staff.toggle', $member->id) }}" method="POST" onsubmit="return confirm('Bạn có chắc muốn đổi trạng thái tài khoản nhân sự này?')">
+                                            @csrf
+                                            @method('PATCH')
+                                            <button type="submit" class="btn btn-sm {{ $member->status === 'active' ? 'btn-outline-warning' : 'btn-outline-success' }} rounded-pill px-3">
+                                                {{ $member->status === 'active' ? 'Khóa' : 'Mở khóa' }}
+                                            </button>
+                                        </form>
+                                        <form action="{{ route('admin.staff.destroy', $member->id) }}" method="POST" onsubmit="return confirm('Bạn có chắc muốn xóa mềm tài khoản nhân sự này?')">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    @endif
                                 @endif
                             </div>
                         </td>

@@ -17,7 +17,7 @@
 
 <h3 class="fw-bold text-dark mb-4"><i class="bi bi-credit-card-2-front text-tata me-2"></i> Thông Tin Đặt Hàng & Thanh Toán</h3>
 
-<form action="{{ route('checkout.process') }}" method="POST">
+<form action="{{ route('checkout.process') }}" method="POST" novalidate>
     @csrf
     <div class="row g-4">
         <!-- Customer Info and Address -->
@@ -32,28 +32,33 @@
                         <label class="form-label fw-semibold small">Họ và tên người nhận <span class="text-danger">*</span></label>
                         <input type="text" name="customer_name" class="form-control" placeholder="Nguyễn Văn A"
                                value="{{ old('customer_name', Auth::user()?->name) }}" required>
+                        @error('customer_name')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                     </div>
 
                     <div class="col-md-6">
                         <label class="form-label fw-semibold small">Số điện thoại liên hệ <span class="text-danger">*</span></label>
                         <input type="text" name="phone" class="form-control" placeholder="0901234567"
                                value="{{ old('phone', Auth::user()?->phone) }}" required>
+                        @error('phone')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                     </div>
 
                     <div class="col-12">
                         <label class="form-label fw-semibold small">Địa chỉ Email (Nhận thông báo)</label>
                         <input type="email" name="email" class="form-control" placeholder="email@example.com"
                                value="{{ old('email', Auth::user()?->email) }}">
+                        @error('email')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                     </div>
 
                     <div class="col-12">
                         <label class="form-label fw-semibold small">Địa chỉ nhận món ăn cụ thể <span class="text-danger">*</span></label>
                         <textarea name="shipping_address" class="form-control" rows="2" placeholder="Số nhà, tên đường, phường/xã, quận/huyện, thành phố..." required>{{ old('shipping_address') }}</textarea>
+                        @error('shipping_address')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                     </div>
 
                     <div class="col-12">
                         <label class="form-label fw-semibold small">Ghi chú cho bếp hoặc người giao hàng</label>
                         <textarea name="note" class="form-control" rows="2" placeholder="Ví dụ: Giao lên lầu 3, ít cay, nhiều tương ớt...">{{ old('note') }}</textarea>
+                        @error('note')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                     </div>
                 </div>
             </div>
@@ -80,6 +85,7 @@
                             <div class="small fw-normal text-muted mt-1">Quét mã QR VietQR để thanh toán nhanh chóng, chính xác theo tổng tiền đơn hàng.</div>
                         </label>
                     </div>
+                    @error('payment_method')<div class="text-danger small mt-2">{{ $message }}</div>@enderror
 
                     <!-- Bank QR display box -->
                     <div id="bankDetailsBox" class="mt-3 {{ old('payment_method') === 'bank_transfer' ? '' : 'd-none' }}">

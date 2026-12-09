@@ -20,6 +20,9 @@ class Review extends Model
         'image',
         'is_verified_purchase',
         'status',
+        'admin_reply',
+        'replied_by',
+        'replied_at',
     ];
 
     protected function casts(): array
@@ -27,6 +30,7 @@ class Review extends Model
         return [
             'rating' => 'integer',
             'is_verified_purchase' => 'boolean',
+            'replied_at' => 'datetime',
         ];
     }
 
@@ -38,6 +42,11 @@ class Review extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function repliedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'replied_by');
     }
 
     public function scopeApproved(Builder $query): Builder

@@ -5,13 +5,18 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\BannerRequest;
 use App\Models\Banner;
+use App\Models\MediaFile;
+use App\Services\MediaStorageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class BannerController extends Controller
 {
+    public function __construct(
+        protected MediaStorageService $mediaStorageService
+    ) {
+    }
     public function index(): View
     {
         $banners = Banner::orderBy('sort_order')->latest()->paginate(15);
@@ -26,8 +31,12 @@ class BannerController extends Controller
 
     public function store(BannerRequest $request): RedirectResponse
     {
-        $data = $this->prepareBannerData($request);
-        Banner::create($data);
+        $uploadedMedia = null;
+        $data = $this->prepareBannerData($request, null, $uploadedMedia);
+        $banner = Banner::create($data);
+        if ($uploadedMedia instanceof MediaFile) {
+            $this->mediaStorageService->attachToModel($uploadedMedia, $banner);
+        }
 
         return redirect()->route('admin.banners.index')->with('success', 'Thêm banner mới thành công.');
     }
@@ -39,8 +48,12 @@ class BannerController extends Controller
 
     public function update(BannerRequest $request, Banner $banner): RedirectResponse
     {
-        $data = $this->prepareBannerData($request, $banner);
+        $uploadedMedia = null;
+        $data = $this->prepareBannerData($request, $banner, $uploadedMedia);
         $banner->update($data);
+        if ($uploadedMedia instanceof MediaFile) {
+            $this->mediaStorageService->attachToModel($uploadedMedia, $banner);
+        }
 
         return redirect()->route('admin.banners.index')->with('success', 'Cập nhật banner thành công.');
     }
@@ -66,26 +79,27 @@ class BannerController extends Controller
      *
      * @return array<string, mixed>
      */
-    private function prepareBannerData(BannerRequest $request, ?Banner $existingBanner = null): array
-    {
+    private function prepareBannerData(
+        BannerRequest $request,
+        ?Banner $existingBanner = null,
+        ?MediaFile &$uploadedMedia = null
+    ): array {
         $data = $request->safe()->except(['image_file']);
         $data['sort_order'] = (int) ($data['sort_order'] ?? 0);
 
         if ($request->hasFile('image_file')) {
-            $uploadDir = public_path('images/banners/uploads');
-            if (!File::isDirectory($uploadDir)) {
-                File::makeDirectory($uploadDir, 0755, true);
-            }
-
-            $file = $request->file('image_file');
-            $filename = 'banner-' . Str::uuid() . '.' . $file->getClientOriginalExtension();
-            $file->move($uploadDir, $filename);
-
             if ($existingBanner) {
                 $this->deleteUploadedImageIfLocal($existingBanner->image);
             }
 
-            $data['image'] = '/images/banners/uploads/' . $filename;
+            $uploadedMedia = $this->mediaStorageService->storePublicFile(
+                $request->file('image_file'),
+                'banners',
+                $request->user(),
+                $existingBanner
+            );
+
+            $data['image'] = $this->mediaStorageService->toPublicUrl($uploadedMedia);
         }
 
         return $data;
@@ -93,7 +107,16 @@ class BannerController extends Controller
 
     private function deleteUploadedImageIfLocal(?string $imagePath): void
     {
-        if ($imagePath && str_starts_with($imagePath, '/images/banners/uploads/')) {
+        if (!$imagePath) {
+            return;
+        }
+
+        if (str_starts_with($imagePath, '/storage/banners/')) {
+            $this->mediaStorageService->deleteStoredPublicUrlIfUnused($imagePath, 'banners');
+            return;
+        }
+
+        if (str_starts_with($imagePath, '/images/banners/uploads/')) {
             $fullPath = public_path(ltrim($imagePath, '/'));
             if (File::exists($fullPath)) {
                 File::delete($fullPath);

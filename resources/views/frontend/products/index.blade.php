@@ -41,6 +41,36 @@
 
     <!-- Product Grid -->
     <div class="col-lg-9">
+        <!-- Keyword Search Form (preserves category & sort) -->
+        <div class="card border-0 shadow-sm rounded-4 p-3 mb-4 bg-white">
+            <form action="{{ route('products.index') }}" method="GET" class="row g-2 align-items-center">
+                @if(request('danh-muc'))
+                    <input type="hidden" name="danh-muc" value="{{ request('danh-muc') }}">
+                @endif
+                @if(request('sap-xep'))
+                    <input type="hidden" name="sap-xep" value="{{ request('sap-xep') }}">
+                @endif
+                <div class="col">
+                    <input type="text"
+                           name="q"
+                           class="form-control rounded-pill px-3"
+                           placeholder="Tìm kiếm món ăn trong thực đơn..."
+                           value="{{ $keyword ?? request('q') }}">
+                </div>
+                <div class="col-auto d-flex gap-2">
+                    <button type="submit" class="btn btn-tata rounded-pill px-4 fw-semibold">
+                        <i class="bi bi-search me-1"></i> Tìm kiếm
+                    </button>
+                    @if(!empty($keyword))
+                        <a href="{{ route('products.index', array_filter(['danh-muc' => request('danh-muc'), 'sap-xep' => request('sap-xep')])) }}"
+                           class="btn btn-outline-secondary rounded-pill px-3">
+                            Xóa
+                        </a>
+                    @endif
+                </div>
+            </form>
+        </div>
+
         <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
             <div>
                 <h3 class="fw-bold text-dark mb-0">
@@ -54,6 +84,9 @@
                 @if(request('danh-muc'))
                     <input type="hidden" name="danh-muc" value="{{ request('danh-muc') }}">
                 @endif
+                @if(request('q'))
+                    <input type="hidden" name="q" value="{{ request('q') }}">
+                @endif
                 <label class="me-2 small fw-semibold text-secondary text-nowrap">Sắp xếp:</label>
                 <select name="sap-xep" class="form-select form-select-sm rounded-pill" onchange="this.form.submit()">
                     <option value="latest" {{ $sort === 'latest' ? 'selected' : '' }}>Mới nhất</option>
@@ -66,6 +99,9 @@
         @if($products->isEmpty())
             <div class="card border-0 shadow-sm rounded-4 p-5 text-center">
                 <i class="bi bi-emoji-neutral fs-1 text-muted mb-3"></i>
+                @if(!empty($keyword))
+                    <p class="fw-semibold text-danger mb-1">Không tìm thấy món ăn nào phù hợp với từ khóa "{{ $keyword }}".</p>
+                @endif
                 <h5 class="fw-bold text-secondary">Chưa có sản phẩm nào trong danh mục này.</h5>
                 <p class="text-muted small">Vui lòng chọn danh mục khác hoặc quay lại trang chủ.</p>
                 <div class="mt-2">
@@ -99,7 +135,7 @@
                                 </h6>
                                 <p class="text-muted small text-truncate mb-3">{{ $product->description }}</p>
 
-                                <div class="mt-auto d-flex justify-content-between align-items-center">
+                                <div class="mt-auto d-flex flex-wrap justify-content-between align-items-center gap-2">
                                     <div>
                                         <span class="fw-bold text-danger fs-5">{{ number_format($product->current_price) }}đ</span>
                                         @if($product->has_sale)

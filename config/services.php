@@ -35,4 +35,14 @@ return [
         ],
     ],
 
+    'captcha' => [
+        'enabled' => env('CAPTCHA_ENABLED', true),
+        'driver' => env('CAPTCHA_DRIVER', 'builtin'),
+        'always_on_login' => env('CAPTCHA_ALWAYS_ON_LOGIN', false),
+        'turnstile_site_key' => env('TURNSTILE_SITE_KEY'),
+        'turnstile_secret_key' => env('TURNSTILE_SECRET_KEY'),
+        'recaptcha_site_key' => env('RECAPTCHA_SITE_KEY'),
+        'recaptcha_secret_key' => env('RECAPTCHA_SECRET_KEY'),
+    ],
+
 ];

@@ -50,6 +50,13 @@
                     </div>
 
                     <div class="col-12">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="showCustomerCreatePassword" data-toggle-password='input[name="password"],input[name="password_confirmation"]'>
+                            <label class="form-check-label small" for="showCustomerCreatePassword">Hiện mật khẩu</label>
+                        </div>
+                    </div>
+
+                    <div class="col-12">
                         <label class="form-label fw-semibold small">Ảnh đại diện (tùy chọn)</label>
                         <input type="file" name="avatar" class="form-control @error('avatar') is-invalid @enderror" accept="image/jpeg,image/png,image/webp">
                         @error('avatar')<div class="invalid-feedback">{{ $message }}</div>@enderror

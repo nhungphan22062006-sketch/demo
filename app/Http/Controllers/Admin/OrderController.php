@@ -53,7 +53,7 @@ class OrderController extends Controller
 
     public function show(Order $order): View
     {
-        $order->load(['user', 'coupon', 'items.product', 'statusHistories.changer', 'feedback.user']);
+        $order->load(['user', 'coupon', 'items.product', 'statusHistories.changer', 'feedback.user', 'feedback.repliedBy']);
         $allowedTransitions = $order->getAllowedTransitions();
 
         return view('admin.orders.show', compact('order', 'allowedTransitions'));

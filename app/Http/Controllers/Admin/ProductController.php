@@ -5,18 +5,30 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ProductRequest;
 use App\Models\Category;
+use App\Models\MediaFile;
 use App\Models\Product;
+use App\Services\AuditLogService;
+use App\Services\MediaStorageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class ProductController extends Controller
 {
+    public function __construct(
+        protected MediaStorageService $mediaStorageService,
+        protected AuditLogService $auditLogService
+    ) {
+    }
+
     public function index(Request $request): View
     {
         $query = Product::with('category');
+
+        if ($request->boolean('trashed')) {
+            $query->onlyTrashed();
+        }
 
         if ($request->filled('q')) {
             $query->where('name', 'like', '%' . trim($request->q) . '%');
@@ -55,9 +67,13 @@ class ProductController extends Controller
 
     public function store(ProductRequest $request): RedirectResponse
     {
-        $data = $this->prepareProductData($request);
+        $uploadedMedia = null;
+        $data = $this->prepareProductData($request, null, $uploadedMedia);
 
-        Product::create($data);
+        $product = Product::create($data);
+        if ($uploadedMedia instanceof MediaFile) {
+            $this->mediaStorageService->attachToModel($uploadedMedia, $product);
+        }
 
         return redirect()->route('admin.products.index')->with('success', 'Thêm sản phẩm mới thành công.');
     }
@@ -71,9 +87,13 @@ class ProductController extends Controller
 
     public function update(ProductRequest $request, Product $product): RedirectResponse
     {
-        $data = $this->prepareProductData($request, $product);
+        $uploadedMedia = null;
+        $data = $this->prepareProductData($request, $product, $uploadedMedia);
 
         $product->update($data);
+        if ($uploadedMedia instanceof MediaFile) {
+            $this->mediaStorageService->attachToModel($uploadedMedia, $product);
+        }
 
         return redirect()->route('admin.products.index')->with('success', 'Cập nhật sản phẩm thành công.');
     }
@@ -83,8 +103,11 @@ class ProductController extends Controller
      *
      * @return array<string, mixed>
      */
-    private function prepareProductData(ProductRequest $request, ?Product $existingProduct = null): array
-    {
+    private function prepareProductData(
+        ProductRequest $request,
+        ?Product $existingProduct = null,
+        ?MediaFile &$uploadedMedia = null
+    ): array {
         $data = $request->safe()->except(['image_file']);
         if (empty($data['slug'])) {
             $data['slug'] = Str::slug($data['name']);
@@ -99,13 +122,17 @@ class ProductController extends Controller
         }
 
         if ($request->hasFile('image_file')) {
-            $storedPath = $request->file('image_file')->store('products', 'public');
-
             if ($existingProduct) {
-                $this->deleteStoredProductImage($existingProduct->image);
+                $this->mediaStorageService->deleteStoredPublicUrlIfUnused($existingProduct->image, 'products');
             }
 
-            $data['image'] = '/storage/' . $storedPath;
+            $uploadedMedia = $this->mediaStorageService->storePublicFile(
+                $request->file('image_file'),
+                'products',
+                $request->user(),
+                $existingProduct
+            );
+            $data['image'] = $this->mediaStorageService->toPublicUrl($uploadedMedia);
         } elseif ($existingProduct && empty(trim((string) ($data['image'] ?? '')))) {
             $data['image'] = $existingProduct->image;
         }
@@ -113,22 +140,35 @@ class ProductController extends Controller
         return $data;
     }
 
-    private function deleteStoredProductImage(?string $imagePath): void
-    {
-        if ($imagePath && str_starts_with($imagePath, '/storage/products/')) {
-            $relativePath = substr($imagePath, strlen('/storage/'));
-            if (Storage::disk('public')->exists($relativePath)) {
-                Storage::disk('public')->delete($relativePath);
-            }
-        }
-    }
-
     public function destroy(Product $product): RedirectResponse
     {
-        // BR-016: Soft delete
+        // BR-016: Soft delete without deleting media files
         $product->delete();
+        $this->auditLogService->record('product.soft_deleted', $product, ['slug' => $product->slug]);
 
-        return redirect()->route('admin.products.index')->with('success', 'Đã xóa sản phẩm (lưu trữ lịch sử đơn).');
+        return redirect()->route('admin.products.index')->with('success', 'Đã xóa mềm sản phẩm (lưu trữ lịch sử đơn).');
+    }
+
+    public function restore(int $id): RedirectResponse
+    {
+        $product = Product::onlyTrashed()->findOrFail($id);
+
+        $slugConflict = Product::where('slug', $product->slug)
+            ->where('id', '!=', $product->id)
+            ->exists();
+        if ($slugConflict) {
+            return back()->with('error', "Không thể khôi phục vì slug '{$product->slug}' đã được sử dụng bởi sản phẩm khác.");
+        }
+
+        $categoryExists = Category::where('id', $product->category_id)->exists();
+        if (!$categoryExists) {
+            return back()->with('error', 'Không thể khôi phục vì danh mục của sản phẩm này hiện không còn hoạt động.');
+        }
+
+        $product->restore();
+        $this->auditLogService->record('product.restored', $product, ['slug' => $product->slug]);
+
+        return redirect()->route('admin.products.index')->with('success', "Đã khôi phục sản phẩm '{$product->name}' thành công.");
     }
 
     public function toggleStatus(Product $product): RedirectResponse

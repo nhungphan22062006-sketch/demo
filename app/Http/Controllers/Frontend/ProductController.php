@@ -15,6 +15,7 @@ class ProductController extends Controller
     {
         $categorySlug = $request->get('danh-muc');
         $sort = $request->get('sap-xep', 'latest');
+        $keyword = trim((string) $request->get('q', ''));
 
         $categories = Category::active()->orderBy('sort_order')->get();
 
@@ -32,6 +33,13 @@ class ProductController extends Controller
             $selectedCategory = null;
         }
 
+        if ($keyword !== '') {
+            $query->where(function ($q) use ($keyword) {
+                $q->where('name', 'like', "%{$keyword}%")
+                    ->orWhere('description', 'like', "%{$keyword}%");
+            });
+        }
+
         switch ($sort) {
             case 'price_asc':
                 $query->orderBy('price', 'asc');
@@ -46,14 +54,14 @@ class ProductController extends Controller
 
         $products = $query->paginate(12)->withQueryString();
 
-        return view('frontend.products.index', compact('products', 'categories', 'selectedCategory', 'sort'));
+        return view('frontend.products.index', compact('products', 'categories', 'selectedCategory', 'sort', 'keyword'));
     }
 
     public function show(string $slug): View
     {
         $product = Product::active()
             ->where('slug', $slug)
-            ->with(['category', 'options.values', 'images', 'approvedReviews.user'])
+            ->with(['category', 'options.values', 'images', 'approvedReviews.user', 'approvedReviews.repliedBy'])
             ->firstOrFail();
 
         $reviews = $product->approvedReviews;

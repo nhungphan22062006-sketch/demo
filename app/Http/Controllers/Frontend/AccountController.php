@@ -4,22 +4,25 @@ namespace App\Http\Controllers\Frontend;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\OrderFeedbackRequest;
+use App\Models\MediaFile;
 use App\Models\Order;
 use App\Models\OrderFeedback;
+use App\Services\MediaStorageService;
 use App\Services\VietQrService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class AccountController extends Controller
 {
     public function __construct(
-        protected VietQrService $vietQrService
-    ) {}
+        protected VietQrService $vietQrService,
+        protected MediaStorageService $mediaStorageService
+    ) {
+    }
     public function profile(): View
     {
         $user = Auth::user();
@@ -33,12 +36,15 @@ class AccountController extends Controller
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'phone' => ['required', 'string', 'max:20'],
+            'phone' => ['required', 'string', 'max:20', 'regex:/^[0-9+\s().-]{8,20}$/'],
             'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'password' => ['nullable', 'string', 'min:6', 'confirmed'],
         ], [
             'name.required' => 'Họ tên không được để trống.',
+            'name.max' => 'Họ tên không được vượt quá 255 ký tự.',
             'phone.required' => 'Số điện thoại không được để trống.',
+            'phone.regex' => 'Số điện thoại không đúng định dạng.',
+            'phone.max' => 'Số điện thoại không được vượt quá 20 ký tự.',
             'avatar.image' => 'Ảnh đại diện phải là tệp hình ảnh hợp lệ.',
             'avatar.mimes' => 'Ảnh đại diện chỉ hỗ trợ JPG, JPEG, PNG hoặc WebP.',
             'avatar.max' => 'Kích thước ảnh đại diện tối đa 2MB.',
@@ -47,14 +53,14 @@ class AccountController extends Controller
         ]);
 
         if ($request->hasFile('avatar')) {
-            if ($user->avatar && str_starts_with($user->avatar, '/storage/avatars/')) {
-                $oldRelative = substr($user->avatar, strlen('/storage/'));
-                if (Storage::disk('public')->exists($oldRelative)) {
-                    Storage::disk('public')->delete($oldRelative);
-                }
-            }
-            $storedAvatar = $request->file('avatar')->store('avatars', 'public');
-            $user->avatar = '/storage/' . $storedAvatar;
+            $this->mediaStorageService->deleteStoredPublicUrlIfUnused($user->avatar, 'avatars');
+            $media = $this->mediaStorageService->storePublicFile(
+                $request->file('avatar'),
+                'avatars',
+                $user,
+                $user
+            );
+            $user->avatar = $this->mediaStorageService->toPublicUrl($media);
         }
 
         $user->name = $validated['name'];
@@ -87,7 +93,7 @@ class AccountController extends Controller
         // Enforce ownership check (BR-011)
         $order = Order::where('order_code', $orderCode)
             ->where('user_id', $user->id)
-            ->with(['items.product', 'coupon', 'statusHistories.changer', 'feedback'])
+            ->with(['items.product', 'coupon', 'statusHistories.changer', 'feedback.repliedBy'])
             ->firstOrFail();
 
         $qrData = $this->vietQrService->getPaymentData(
@@ -125,11 +131,12 @@ class AccountController extends Controller
 
         $mediaPath = null;
         $mediaType = null;
+        $uploadedMedia = null;
         if ($request->hasFile('media')) {
             $file = $request->file('media');
             $mime = (string) $file->getMimeType();
-            $storedPath = $file->store('feedbacks', 'public');
-            $mediaPath = '/storage/' . $storedPath;
+            $uploadedMedia = $this->mediaStorageService->storePublicFile($file, 'feedbacks', $user);
+            $mediaPath = $this->mediaStorageService->toPublicUrl($uploadedMedia);
             $mediaType = str_starts_with($mime, 'video/') ? 'video' : 'image';
         }
 
@@ -142,6 +149,10 @@ class AccountController extends Controller
             'media_type' => $mediaType,
             'status' => 'approved',
         ]);
+
+        if ($uploadedMedia instanceof MediaFile) {
+            $this->mediaStorageService->attachToModel($uploadedMedia, $feedback);
+        }
 
         if ($request->expectsJson()) {
             return response()->json([

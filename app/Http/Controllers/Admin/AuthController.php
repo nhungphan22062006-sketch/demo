@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\LoginRequest;
+use App\Services\CaptchaService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -11,6 +12,10 @@ use Illuminate\View\View;
 
 class AuthController extends Controller
 {
+    public function __construct(
+        protected CaptchaService $captchaService
+    ) {}
+
     /**
      * Display the dedicated admin login portal.
      */
@@ -33,7 +38,17 @@ class AuthController extends Controller
      */
     public function login(LoginRequest $request): RedirectResponse
     {
-        $credentials = $request->validated();
+        if ($this->captchaService->isBotDetected($request)) {
+            return back()->withInput($request->only('email', 'remember'))
+                ->withErrors(['hp_website' => 'Yêu cầu bị từ chối do phát hiện hành vi tự động (bot).']);
+        }
+
+        if (!$this->captchaService->verify($request, 'admin_login')) {
+            return back()->withInput($request->only('email', 'remember'))
+                ->withErrors(['captcha_answer' => 'Kết quả xác thực chống bot (CAPTCHA) không chính xác hoặc đã hết hạn. Vui lòng thử lại.']);
+        }
+
+        $credentials = $request->safe()->only(['email', 'password']);
 
         if (!Auth::attempt($credentials, (bool) $request->boolean('remember'))) {
             return back()->withInput($request->only('email', 'remember'))

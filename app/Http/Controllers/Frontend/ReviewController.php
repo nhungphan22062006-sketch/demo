@@ -4,14 +4,21 @@ namespace App\Http\Controllers\Frontend;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ReviewRequest;
+use App\Models\MediaFile;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\Review;
+use App\Services\MediaStorageService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 
 class ReviewController extends Controller
 {
+    public function __construct(
+        protected MediaStorageService $mediaStorageService
+    ) {
+    }
+
     public function store(ReviewRequest $request, string $slug): JsonResponse|RedirectResponse
     {
         $product = Product::active()->where('slug', $slug)->firstOrFail();
@@ -25,9 +32,10 @@ class ReviewController extends Controller
             ->exists();
 
         $imagePath = null;
+        $uploadedMedia = null;
         if ($request->hasFile('image')) {
-            $storedPath = $request->file('image')->store('reviews', 'public');
-            $imagePath = '/storage/' . $storedPath;
+            $uploadedMedia = $this->mediaStorageService->storePublicFile($request->file('image'), 'reviews', $user);
+            $imagePath = $this->mediaStorageService->toPublicUrl($uploadedMedia);
         }
 
         $review = Review::create([
@@ -39,6 +47,10 @@ class ReviewController extends Controller
             'is_verified_purchase' => $isVerifiedPurchase,
             'status' => 'approved',
         ]);
+
+        if ($uploadedMedia instanceof MediaFile) {
+            $this->mediaStorageService->attachToModel($uploadedMedia, $review);
+        }
 
         $review->load('user');
 

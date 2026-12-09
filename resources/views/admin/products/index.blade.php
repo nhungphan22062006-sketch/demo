@@ -3,19 +3,30 @@
 @section('title', 'Quản Lý Sản Phẩm - TATA Admin')
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
     <div>
         <h3 class="fw-bold text-dark mb-1">Quản Lý Món Ăn</h3>
-        <p class="text-secondary small mb-0">Thêm mới, sửa giá, cập nhật trạng thái hiển thị món ăn trên website.</p>
+        <p class="text-secondary small mb-0">Thêm mới, sửa giá, cập nhật trạng thái hoặc xóa mềm/khôi phục món ăn.</p>
     </div>
-    <a href="{{ route('admin.products.create') }}" class="btn btn-danger fw-bold rounded-pill px-4">
-        <i class="bi bi-plus-circle me-1"></i> Thêm Món Mới
-    </a>
+    <div class="d-flex gap-2 flex-wrap">
+        <a href="{{ route('admin.products.index') }}" class="btn btn-sm {{ !request()->boolean('trashed') ? 'btn-dark' : 'btn-outline-dark' }} rounded-pill px-3">
+            Đang hoạt động
+        </a>
+        <a href="{{ route('admin.products.index', ['trashed' => 1]) }}" class="btn btn-sm {{ request()->boolean('trashed') ? 'btn-secondary' : 'btn-outline-secondary' }} rounded-pill px-3">
+            <i class="bi bi-trash3 me-1"></i> Đã xóa mềm
+        </a>
+        <a href="{{ route('admin.products.create') }}" class="btn btn-danger btn-sm fw-bold rounded-pill px-4">
+            <i class="bi bi-plus-circle me-1"></i> Thêm Món Mới
+        </a>
+    </div>
 </div>
 
 <!-- Filters -->
 <div class="card border-0 shadow-sm rounded-4 p-3 mb-4 bg-white">
     <form action="{{ route('admin.products.index') }}" method="GET" class="row g-2 align-items-center">
+        @if(request()->boolean('trashed'))
+            <input type="hidden" name="trashed" value="1">
+        @endif
         <div class="col-md-4">
             <input type="text" name="q" class="form-control" placeholder="Tìm tên món ăn..." value="{{ request('q') }}">
         </div>
@@ -78,7 +89,7 @@
                             </div>
                         </td>
                         <td>
-                            <span class="badge bg-light text-dark border">{{ $product->category->name }}</span>
+                            <span class="badge bg-light text-dark border">{{ $product->category?->name ?? 'Chưa phân loại' }}</span>
                         </td>
                         <td class="text-end fw-bold">{{ number_format($product->price) }}đ</td>
                         <td class="text-end">
@@ -115,26 +126,40 @@
                             @endif
                         </td>
                         <td class="text-center">
-                            <form action="{{ route('admin.products.toggle', $product->id) }}" method="POST" class="d-inline">
-                                @csrf
-                                @method('PATCH')
-                                <button type="submit" class="btn btn-sm badge {{ $product->status === 'active' ? 'bg-success' : 'bg-secondary' }} border-0 py-2 px-3">
-                                    {{ $product->status === 'active' ? 'Đang bán' : 'Ngừng bán' }}
-                                </button>
-                            </form>
+                            @if($product->trashed())
+                                <span class="badge bg-dark">Đã xóa mềm</span>
+                            @else
+                                <form action="{{ route('admin.products.toggle', $product->id) }}" method="POST" class="d-inline">
+                                    @csrf
+                                    @method('PATCH')
+                                    <button type="submit" class="btn btn-sm badge {{ $product->status === 'active' ? 'bg-success' : 'bg-secondary' }} border-0 py-2 px-3">
+                                        {{ $product->status === 'active' ? 'Đang bán' : 'Ngừng bán' }}
+                                    </button>
+                                </form>
+                            @endif
                         </td>
                         <td class="text-end pe-3">
                             <div class="d-inline-flex gap-2">
-                                <a href="{{ route('admin.products.edit', $product->id) }}" class="btn btn-sm btn-outline-primary rounded-pill px-3">
-                                    <i class="bi bi-pencil"></i>
-                                </a>
-                                <form action="{{ route('admin.products.destroy', $product->id) }}" method="POST" onsubmit="return confirm('Bạn có chắc muốn xóa món này (xóa mềm bảo lưu đơn)?')">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3">
-                                        <i class="bi bi-trash"></i>
-                                    </button>
-                                </form>
+                                @if($product->trashed())
+                                    <form action="{{ route('admin.products.restore', $product->id) }}" method="POST">
+                                        @csrf
+                                        @method('PATCH')
+                                        <button type="submit" class="btn btn-sm btn-outline-success rounded-pill px-3">
+                                            <i class="bi bi-arrow-counterclockwise me-1"></i> Khôi phục
+                                        </button>
+                                    </form>
+                                @else
+                                    <a href="{{ route('admin.products.edit', $product->id) }}" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <form action="{{ route('admin.products.destroy', $product->id) }}" method="POST" onsubmit="return confirm('Bạn có chắc muốn xóa món này (xóa mềm bảo lưu đơn)?')">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                @endif
                             </div>
                         </td>
                     </tr>

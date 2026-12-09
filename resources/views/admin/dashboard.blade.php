@@ -12,9 +12,11 @@
         <a href="{{ route('admin.orders.index', ['order_status' => 'Pending']) }}" class="btn btn-danger btn-sm rounded-pill px-3 fw-semibold">
             <i class="bi bi-receipt me-1"></i> Xử lý đơn chờ ({{ $statusCounts['Pending'] }})
         </a>
-        <a href="{{ route('admin.products.create') }}" class="btn btn-outline-dark btn-sm rounded-pill px-3 fw-semibold">
-            <i class="bi bi-plus-circle me-1"></i> Thêm món mới
-        </a>
+        @if(Auth::user()->isAdmin())
+            <a href="{{ route('admin.products.create') }}" class="btn btn-outline-dark btn-sm rounded-pill px-3 fw-semibold">
+                <i class="bi bi-plus-circle me-1"></i> Thêm món mới
+            </a>
+        @endif
         <span class="btn btn-light btn-sm rounded-pill px-3 text-muted border">
             <i class="bi bi-calendar3 me-1"></i> {{ now()->format('d/m/Y') }}
         </span>

@@ -146,6 +146,16 @@
                                     </a>
                                 @endif
                             @endif
+
+                            @if($order->feedback->admin_reply)
+                                <div class="mt-3 p-3 rounded-3 bg-white border-start border-4 border-danger shadow-sm">
+                                    <div class="d-flex justify-content-between align-items-center small mb-1">
+                                        <strong class="text-danger"><i class="bi bi-reply-fill me-1"></i> Phản hồi từ TATA ({{ $order->feedback->repliedBy?->name ?? 'Quản trị viên' }})</strong>
+                                        <span class="text-muted">{{ $order->feedback->replied_at?->format('d/m/Y H:i') }}</span>
+                                    </div>
+                                    <div class="small text-dark" style="white-space: pre-line;">{{ $order->feedback->admin_reply }}</div>
+                                </div>
+                            @endif
                         </div>
                     @else
                         <form action="{{ route('account.order.feedback', $order->order_code) }}" method="POST" enctype="multipart/form-data" id="orderFeedbackForm">

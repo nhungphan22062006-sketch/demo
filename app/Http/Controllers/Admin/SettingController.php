@@ -5,13 +5,17 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SettingRequest;
 use App\Models\Setting;
+use App\Services\MediaStorageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class SettingController extends Controller
 {
+    public function __construct(
+        protected MediaStorageService $mediaStorageService
+    ) {
+    }
     public function index(): View
     {
         $settings = [
@@ -55,17 +59,13 @@ class SettingController extends Controller
             $this->deleteLocalQrIfExists(Setting::get('bank_qr_image'));
             Setting::set('bank_qr_image', '');
         } elseif ($request->hasFile('bank_qr_image_file')) {
-            $uploadDir = public_path('images/qr');
-            if (!File::isDirectory($uploadDir)) {
-                File::makeDirectory($uploadDir, 0755, true);
-            }
-
-            $file = $request->file('bank_qr_image_file');
-            $filename = 'bank-qr-' . Str::uuid() . '.' . $file->getClientOriginalExtension();
-            $file->move($uploadDir, $filename);
-
             $this->deleteLocalQrIfExists(Setting::get('bank_qr_image'));
-            Setting::set('bank_qr_image', '/images/qr/' . $filename);
+            $media = $this->mediaStorageService->storePublicFile(
+                $request->file('bank_qr_image_file'),
+                'qr',
+                $request->user()
+            );
+            Setting::set('bank_qr_image', $this->mediaStorageService->toPublicUrl($media));
         } elseif ($request->has('bank_qr_image')) {
             Setting::set('bank_qr_image', trim((string) ($data['bank_qr_image'] ?? '')));
         }
@@ -77,7 +77,16 @@ class SettingController extends Controller
 
     private function deleteLocalQrIfExists(?string $path): void
     {
-        if ($path && str_starts_with($path, '/images/qr/')) {
+        if (!$path) {
+            return;
+        }
+
+        if (str_starts_with($path, '/storage/qr/')) {
+            $this->mediaStorageService->deleteStoredPublicUrlIfUnused($path, 'qr');
+            return;
+        }
+
+        if (str_starts_with($path, '/images/qr/')) {
             $fullPath = public_path(ltrim($path, '/'));
             if (File::exists($fullPath)) {
                 File::delete($fullPath);

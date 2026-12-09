@@ -73,7 +73,7 @@
                         </h6>
                         <p class="text-muted small text-truncate mb-3">{{ $product->description }}</p>
 
-                        <div class="mt-auto d-flex justify-content-between align-items-center">
+                        <div class="mt-auto d-flex flex-wrap justify-content-between align-items-center gap-2">
                             <div>
                                 <span class="fw-bold text-danger fs-5">{{ number_format($product->current_price) }}đ</span>
                                 @if($product->has_sale)

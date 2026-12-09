@@ -10,6 +10,10 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <!-- Bootstrap Icons -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <!-- Google Fonts: Be Vietnam Pro -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
             --tata-primary: #e31837;
@@ -26,6 +30,26 @@
             display: flex;
             flex-direction: column;
             min-height: 100vh;
+            overflow-x: clip;
+        }
+
+        a:focus-visible,
+        button:focus-visible,
+        input:focus-visible,
+        select:focus-visible,
+        textarea:focus-visible {
+            outline: 2px solid var(--tata-accent);
+            outline-offset: 2px;
+        }
+
+        @media (max-width: 575.98px) {
+            .navbar-brand-tata {
+                font-size: 1.4rem;
+            }
+
+            .product-img {
+                height: 150px;
+            }
         }
 
         .bg-tata {
@@ -140,7 +164,7 @@
                     <img src="{{ asset('images/logo-tata.png') }}" alt="TATA Logo" class="me-2" style="height: 42px; width: auto; object-fit: contain;"> TATA
                 </a>
 
-                <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMain">
+                <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMain" aria-label="Mở menu điều hướng">
                     <span class="navbar-toggler-icon"></span>
                 </button>
 
@@ -161,15 +185,15 @@
                     <form class="d-flex me-lg-3 my-2 my-lg-0 position-relative" action="{{ route('products.search') }}" method="GET" autocomplete="off" id="navbarSearchForm">
                         <div class="input-group input-group-sm">
                             <input class="form-control rounded-start-pill ps-3" type="search" name="q" id="liveSearchInput" placeholder="Tìm gà rán, burger, combo..." value="{{ request('q') }}">
-                            <button class="btn btn-warning rounded-end-pill px-3" type="submit">
+                            <button class="btn btn-warning rounded-end-pill px-3" type="submit" aria-label="Tìm kiếm">
                                 <i class="bi bi-search"></i>
                             </button>
                         </div>
-                        <div id="liveSearchResults" class="position-absolute top-100 start-0 end-0 bg-white rounded-4 shadow-lg border mt-1 d-none overflow-hidden" style="z-index: 1055; min-width: 280px;"></div>
+                        <div id="liveSearchResults" class="position-absolute top-100 start-0 end-0 bg-white rounded-4 shadow-lg border mt-1 d-none overflow-hidden w-100" style="z-index: 1055;"></div>
                     </form>
 
                     <!-- User and Cart Actions -->
-                    <div class="d-flex align-items-center gap-2">
+                    <div class="d-flex align-items-center flex-wrap gap-2 mt-2 mt-lg-0">
                         <!-- Cart Button -->
                         <a href="{{ route('cart.index') }}" class="btn btn-warning position-relative rounded-pill px-3 fw-bold">
                             <i class="bi bi-cart3 me-1"></i> Giỏ hàng
@@ -188,9 +212,9 @@
                         <div class="dropdown">
                             <button class="btn btn-outline-light rounded-pill dropdown-toggle px-3 d-inline-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown">
                                 @if(Auth::user()->avatar)
-                                    <img src="{{ Auth::user()->avatar }}" alt="{{ Auth::user()->name }}" class="rounded-circle" style="width: 22px; height: 22px; object-fit: cover;">
+                                <img src="{{ Auth::user()->avatar }}" alt="{{ Auth::user()->name }}" class="rounded-circle" style="width: 22px; height: 22px; object-fit: cover;">
                                 @else
-                                    <i class="bi bi-person-circle"></i>
+                                <i class="bi bi-person-circle"></i>
                                 @endif
                                 <span>{{ Auth::user()->name }}</span>
                             </button>
@@ -319,13 +343,13 @@
             </div>
 
             @php
-                $footerMapStore = \App\Models\Store::active()
-                    ->whereNotNull('latitude')
-                    ->whereNotNull('longitude')
-                    ->first();
-                $footerMapLat = $footerMapStore ? (float) $footerMapStore->latitude : 10.7745000;
-                $footerMapLng = $footerMapStore ? (float) $footerMapStore->longitude : 106.7025000;
-                $footerMapName = $footerMapStore?->name ?? 'TATA Fast Food - Quận 1, TP. HCM';
+            $footerMapStore = \App\Models\Store::active()
+            ->whereNotNull('latitude')
+            ->whereNotNull('longitude')
+            ->first();
+            $footerMapLat = $footerMapStore ? (float) $footerMapStore->latitude : 10.7745000;
+            $footerMapLng = $footerMapStore ? (float) $footerMapStore->longitude : 106.7025000;
+            $footerMapName = $footerMapStore?->name ?? 'TATA Fast Food - Quận 1, TP. HCM';
             @endphp
 
             <div class="mt-4">
@@ -334,19 +358,19 @@
                         <i class="bi bi-geo-alt-fill text-warning me-1"></i> Bản Đồ Cửa Hàng ({{ $footerMapName }})
                     </span>
                     <a href="https://www.google.com/maps/search/?api=1&query={{ $footerMapLat }},{{ $footerMapLng }}"
-                       target="_blank"
-                       rel="noopener"
-                       class="small text-warning text-decoration-none">
+                        target="_blank"
+                        rel="noopener"
+                        class="small text-warning text-decoration-none">
                         Mở trên Google Maps <i class="bi bi-box-arrow-up-right ms-1"></i>
                     </a>
                 </div>
                 <div class="rounded-3 overflow-hidden border border-secondary shadow-sm">
                     <iframe src="https://maps.google.com/maps?q={{ $footerMapLat }},{{ $footerMapLng }}&z=15&output=embed"
-                            title="Bản đồ cửa hàng TATA"
-                            style="width: 100%; height: 220px; border: 0; display: block;"
-                            loading="lazy"
-                            referrerpolicy="no-referrer-when-downgrade"
-                            allowfullscreen></iframe>
+                        title="Bản đồ cửa hàng TATA"
+                        style="width: 100%; height: 220px; border: 0; display: block;"
+                        loading="lazy"
+                        referrerpolicy="no-referrer-when-downgrade"
+                        allowfullscreen></iframe>
                 </div>
             </div>
 
@@ -358,10 +382,12 @@
         </div>
     </footer>
 
+    @include('partials.customer_chat_widget')
+
     <!-- Bootstrap 5 Bundle JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        window.updateNavbarCartBadge = function (count) {
+        window.updateNavbarCartBadge = function(count) {
             const badge = document.getElementById('navbarCartBadge');
             if (!badge) return;
             const n = parseInt(count, 10) || 0;
@@ -369,7 +395,7 @@
             badge.classList.toggle('d-none', n <= 0);
         };
 
-        (function () {
+        (function() {
             const input = document.getElementById('liveSearchInput');
             const box = document.getElementById('liveSearchResults');
             if (!input || !box) return;
@@ -385,7 +411,7 @@
                     .replace(/"/g, '&quot;');
             }
 
-            input.addEventListener('input', function () {
+            input.addEventListener('input', function() {
                 const q = this.value.trim();
                 clearTimeout(timer);
                 if (q.length < 1) {
@@ -396,7 +422,9 @@
                 timer = setTimeout(async () => {
                     try {
                         const res = await fetch(liveUrl + '?q=' + encodeURIComponent(q), {
-                            headers: { 'Accept': 'application/json' }
+                            headers: {
+                                'Accept': 'application/json'
+                            }
                         });
                         if (!res.ok) return;
                         const data = await res.json();
@@ -420,12 +448,24 @@
                 }, 220);
             });
 
-            document.addEventListener('click', function (e) {
+            document.addEventListener('click', function(e) {
                 if (!e.target.closest('#navbarSearchForm')) {
                     box.classList.add('d-none');
                 }
             });
         })();
+
+        document.addEventListener('change', function(e) {
+            const toggle = e.target.closest('[data-toggle-password]');
+            if (!toggle) return;
+            const scope = toggle.closest('form') || document;
+            const selectors = toggle.getAttribute('data-toggle-password').split(',').map(s => s.trim()).filter(Boolean);
+            selectors.forEach(selector => {
+                scope.querySelectorAll(selector).forEach(input => {
+                    input.type = toggle.checked ? 'text' : 'password';
+                });
+            });
+        });
     </script>
     @stack('scripts')
 </body>

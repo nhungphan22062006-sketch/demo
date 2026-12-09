@@ -12,7 +12,7 @@
                 <p class="text-muted small">Đăng nhập để theo dõi đơn hàng và nhận ưu đãi từ TATA</p>
             </div>
 
-            <form action="{{ route('login.post') }}" method="POST">
+            <form action="{{ route('login.post') }}" method="POST" novalidate>
                 @csrf
                 <div class="mb-3">
                     <label class="form-label fw-semibold small">Địa chỉ Email</label>
@@ -20,6 +20,7 @@
                         <span class="input-group-text bg-light"><i class="bi bi-envelope"></i></span>
                         <input type="email" name="email" class="form-control" placeholder="name@example.com" value="{{ old('email') }}" required autofocus>
                     </div>
+                    @error('email')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                 </div>
 
                 <div class="mb-3">
@@ -28,14 +29,21 @@
                         <span class="input-group-text bg-light"><i class="bi bi-lock"></i></span>
                         <input type="password" name="password" class="form-control" placeholder="••••••••" required>
                     </div>
+                    @error('password')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+                    <div class="form-check mt-2">
+                        <input class="form-check-input" type="checkbox" id="showCustomerLoginPassword" data-toggle-password='input[name="password"]'>
+                        <label class="form-check-label small" for="showCustomerLoginPassword">Hiện mật khẩu</label>
+                    </div>
                 </div>
 
-                <div class="d-flex justify-content-between align-items-center mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
                     <div class="form-check">
                         <input class="form-check-input" type="checkbox" name="remember" id="remember">
                         <label class="form-check-label small" for="remember">Ghi nhớ đăng nhập</label>
                     </div>
                 </div>
+
+                @include('partials.bot_protection', ['context' => 'customer_login'])
 
                 <button type="submit" class="btn btn-tata btn-lg rounded-pill w-100 fw-bold mb-3 shadow">
                     Đăng Nhập

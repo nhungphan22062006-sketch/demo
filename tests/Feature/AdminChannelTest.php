@@ -62,10 +62,15 @@ class AdminChannelTest extends TestCase
 
         $this->get(route('admin.dashboard'))->assertStatus(200);
         $this->get(route('admin.orders.index'))->assertStatus(200);
-        $this->get(route('admin.banners.index'))->assertStatus(200);
-        $this->get(route('admin.stores.index'))->assertStatus(200);
-        $this->get(route('admin.contacts.index'))->assertStatus(200);
 
+        $this->get(route('admin.products.index'))->assertStatus(403);
+        $this->get(route('admin.categories.index'))->assertStatus(403);
+        $this->get(route('admin.coupons.index'))->assertStatus(403);
+        $this->get(route('admin.banners.index'))->assertStatus(403);
+        $this->get(route('admin.stores.index'))->assertStatus(403);
+        $this->get(route('admin.contacts.index'))->assertStatus(403);
+        $this->get(route('admin.reviews.index'))->assertStatus(403);
+        $this->get(route('admin.order_feedbacks.index'))->assertStatus(403);
         $this->get(route('admin.customers.index'))->assertStatus(403);
         $this->get(route('admin.staff.index'))->assertStatus(403);
         $this->get(route('admin.settings.index'))->assertStatus(403);

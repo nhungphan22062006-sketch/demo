@@ -95,31 +95,36 @@
             <h4 class="fw-bold text-dark mb-2"><i class="bi bi-envelope-fill text-warning me-2"></i> Gửi Ý Kiến Đóng Góp</h4>
             <p class="text-muted small mb-3">TATA luôn lắng nghe phản hồi của quý khách để nâng cao chất lượng món ăn và dịch vụ.</p>
 
-            <form action="{{ route('contact.submit') }}" method="POST">
+            <form action="{{ route('contact.submit') }}" method="POST" novalidate>
                 @csrf
                 <div class="mb-3">
                     <label class="form-label fw-semibold small">Họ và tên <span class="text-danger">*</span></label>
                     <input type="text" name="name" class="form-control" placeholder="Nguyễn Văn A" value="{{ old('name') }}" required>
+                    @error('name')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                 </div>
 
                 <div class="mb-3">
                     <label class="form-label fw-semibold small">Địa chỉ Email <span class="text-danger">*</span></label>
                     <input type="email" name="email" class="form-control" placeholder="name@example.com" value="{{ old('email') }}" required>
+                    @error('email')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                 </div>
 
                 <div class="mb-3">
                     <label class="form-label fw-semibold small">Số điện thoại</label>
                     <input type="text" name="phone" class="form-control" placeholder="0901234567" value="{{ old('phone') }}">
+                    @error('phone')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                 </div>
 
                 <div class="mb-3">
                     <label class="form-label fw-semibold small">Chủ đề</label>
                     <input type="text" name="subject" class="form-control" placeholder="Chất lượng phục vụ, hợp tác..." value="{{ old('subject') }}">
+                    @error('subject')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                 </div>
 
                 <div class="mb-4">
                     <label class="form-label fw-semibold small">Nội dung phản hồi <span class="text-danger">*</span></label>
                     <textarea name="message" class="form-control" rows="4" placeholder="Nhập nội dung đóng góp của bạn..." required>{{ old('message') }}</textarea>
+                    @error('message')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                 </div>
 
                 <button type="submit" class="btn btn-tata btn-lg rounded-pill w-100 fw-bold">

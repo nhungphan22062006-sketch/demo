@@ -42,7 +42,7 @@
         <div class="card border-0 shadow-sm rounded-4 p-4">
             <h5 class="fw-bold mb-4 text-dark border-bottom pb-2">Cập Nhật Thông Tin Cá Nhân</h5>
 
-            <form action="{{ route('account.profile.update') }}" method="POST" enctype="multipart/form-data">
+            <form action="{{ route('account.profile.update') }}" method="POST" enctype="multipart/form-data" novalidate>
                 @csrf
                 <div class="mb-3">
                     <label class="form-label fw-semibold small">Ảnh đại diện (Avatar)</label>
@@ -65,6 +65,7 @@
                 <div class="mb-3">
                     <label class="form-label fw-semibold small">Họ và tên</label>
                     <input type="text" name="name" class="form-control" value="{{ old('name', $user->name) }}" required>
+                    @error('name')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                 </div>
 
                 <div class="mb-3">
@@ -76,6 +77,7 @@
                 <div class="mb-3">
                     <label class="form-label fw-semibold small">Số điện thoại</label>
                     <input type="text" name="phone" class="form-control" value="{{ old('phone', $user->phone) }}" required>
+                    @error('phone')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                 </div>
 
                 <hr class="my-4">
@@ -85,10 +87,18 @@
                     <div class="col-md-6">
                         <label class="form-label fw-semibold small">Mật khẩu mới</label>
                         <input type="password" name="password" class="form-control" placeholder="Tối thiểu 6 ký tự">
+                        @error('password')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                     </div>
                     <div class="col-md-6">
                         <label class="form-label fw-semibold small">Xác nhận mật khẩu mới</label>
                         <input type="password" name="password_confirmation" class="form-control" placeholder="Nhập lại mật khẩu mới">
+                        @error('password_confirmation')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+                    </div>
+                    <div class="col-12">
+                        <div class="form-check mt-1">
+                            <input class="form-check-input" type="checkbox" id="showProfilePassword" data-toggle-password='input[name="password"],input[name="password_confirmation"]'>
+                            <label class="form-check-label small" for="showProfilePassword">Hiện mật khẩu</label>
+                        </div>
                     </div>
                 </div>
 

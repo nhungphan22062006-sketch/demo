@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\LoginRequest;
 use App\Http\Requests\RegisterRequest;
 use App\Models\User;
+use App\Services\CaptchaService;
 use App\Services\CartService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,7 +17,8 @@ use Illuminate\View\View;
 class AuthController extends Controller
 {
     public function __construct(
-        protected CartService $cartService
+        protected CartService $cartService,
+        protected CaptchaService $captchaService
     ) {}
 
     public function showLogin(): View|RedirectResponse
@@ -30,7 +32,18 @@ class AuthController extends Controller
 
     public function login(LoginRequest $request): RedirectResponse
     {
-        $credentials = $request->validated();
+        if ($this->captchaService->isBotDetected($request)) {
+            return back()->withInput($request->only('email', 'remember'))
+                ->withErrors(['hp_website' => 'Yêu cầu bị từ chối do phát hiện hành vi tự động (bot).']);
+        }
+
+        if (!$this->captchaService->verify($request, 'customer_login')) {
+            return back()->withInput($request->only('email', 'remember'))
+                ->withErrors(['captcha_answer' => 'Kết quả xác thực chống bot (CAPTCHA) không chính xác hoặc đã hết hạn. Vui lòng thử lại.']);
+        }
+
+        $credentials = $request->safe()->only(['email', 'password']);
+        $guestSessionId = $request->session()->getId();
 
         if (Auth::attempt($credentials, (bool) $request->boolean('remember'))) {
             $request->session()->regenerate();
@@ -44,7 +57,7 @@ class AuthController extends Controller
             }
 
             // Merge guest cart to user cart
-            $this->cartService->mergeGuestCartToUser($request->session()->getId(), $user);
+            $this->cartService->mergeGuestCartToUser($guestSessionId, $user);
 
             return $this->redirectBasedOnRole($user)->with('success', 'Đăng nhập thành công! Chào mừng ' . $user->name);
         }
@@ -64,7 +77,18 @@ class AuthController extends Controller
 
     public function register(RegisterRequest $request): RedirectResponse
     {
+        if ($this->captchaService->isBotDetected($request)) {
+            return back()->withInput($request->except('password', 'password_confirmation', 'captcha_answer', 'hp_website'))
+                ->withErrors(['hp_website' => 'Yêu cầu bị từ chối do phát hiện hành vi tự động (bot).']);
+        }
+
+        if (!$this->captchaService->verify($request, 'customer_register')) {
+            return back()->withInput($request->except('password', 'password_confirmation', 'captcha_answer', 'hp_website'))
+                ->withErrors(['captcha_answer' => 'Kết quả xác thực chống bot (CAPTCHA) không chính xác hoặc đã hết hạn. Vui lòng thử lại.']);
+        }
+
         $data = $request->validated();
+        $guestSessionId = $request->session()->getId();
 
         $user = User::create([
             'name' => $data['name'],
@@ -78,7 +102,7 @@ class AuthController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        $this->cartService->mergeGuestCartToUser($request->session()->getId(), $user);
+        $this->cartService->mergeGuestCartToUser($guestSessionId, $user);
 
         return redirect()->route('home')->with('success', 'Đăng ký tài khoản thành công!');
     }

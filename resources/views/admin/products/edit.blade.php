@@ -8,7 +8,7 @@
         <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
             <h4 class="fw-bold text-dark mb-4 border-bottom pb-2">Chỉnh Sửa Món: {{ $product->name }}</h4>
 
-            <form action="{{ route('admin.products.update', $product->id) }}" method="POST" enctype="multipart/form-data">
+            <form action="{{ route('admin.products.update', $product->id) }}" method="POST" enctype="multipart/form-data" novalidate>
                 @csrf
                 @method('PUT')
                 <div class="row g-3">
@@ -19,26 +19,31 @@
                                 <option value="{{ $cat->id }}" {{ old('category_id', $product->category_id) == $cat->id ? 'selected' : '' }}>{{ $cat->name }}</option>
                             @endforeach
                         </select>
+                        @error('category_id')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                     </div>
 
                     <div class="col-md-6">
                         <label class="form-label fw-semibold small">Tên món ăn <span class="text-danger">*</span></label>
                         <input type="text" name="name" class="form-control" value="{{ old('name', $product->name) }}" required>
+                        @error('name')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                     </div>
 
                     <div class="col-12">
                         <label class="form-label fw-semibold small">Slug đường dẫn</label>
                         <input type="text" name="slug" class="form-control font-monospace" value="{{ old('slug', $product->slug) }}" required>
+                        @error('slug')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                     </div>
 
                     <div class="col-md-4">
                         <label class="form-label fw-semibold small">Giá niêm yết (VNĐ) <span class="text-danger">*</span></label>
                         <input type="number" name="price" class="form-control" value="{{ old('price', (int)$product->price) }}" required min="0">
+                        @error('price')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                     </div>
 
                     <div class="col-md-4">
                         <label class="form-label fw-semibold small">Giá khuyến mãi (VNĐ)</label>
                         <input type="number" name="sale_price" class="form-control" value="{{ old('sale_price', (int)$product->sale_price) }}" min="0">
+                        @error('sale_price')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                     </div>
 
                     <div class="col-md-4">
@@ -67,7 +72,7 @@
                                     @enderror
                                     <label class="form-label small text-muted mb-1">Hoặc đường dẫn / URL ảnh hiện tại</label>
                                     <input type="text" name="image" id="imageUrlInput" class="form-control form-control-sm @error('image') is-invalid @enderror" value="{{ old('image', $product->image) }}">
-                                    <small class="text-muted d-block mt-1">Hỗ trợ JPG, JPEG, PNG, WebP (tối đa 4MB).</small>
+                                    <small class="text-muted d-block mt-1">Hỗ trợ JPG, JPEG, PNG, WebP (tối đa 5MB).</small>
                                 </div>
                             </div>
                         </div>
@@ -76,6 +81,7 @@
                     <div class="col-12">
                         <label class="form-label fw-semibold small">Mô tả chi tiết món ăn</label>
                         <textarea name="description" class="form-control" rows="4">{{ old('description', $product->description) }}</textarea>
+                        @error('description')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                     </div>
 
                     <div class="col-md-6">
@@ -84,6 +90,7 @@
                             <option value="active" {{ old('status', $product->status) === 'active' ? 'selected' : '' }}>Đang bán (Hiển thị)</option>
                             <option value="inactive" {{ old('status', $product->status) === 'inactive' ? 'selected' : '' }}>Ngừng bán (Ẩn)</option>
                         </select>
+                        @error('status')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                     </div>
 
                     <div class="col-md-6 d-flex align-items-center mt-4">

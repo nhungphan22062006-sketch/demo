@@ -52,6 +52,13 @@
                         <label class="form-label fw-semibold small">Xác nhận mật khẩu mới</label>
                         <input type="password" name="password_confirmation" class="form-control">
                     </div>
+
+                    <div class="col-12">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="showStaffEditPassword" data-toggle-password='input[name="password"],input[name="password_confirmation"]'>
+                            <label class="form-check-label small" for="showStaffEditPassword">Hiện mật khẩu</label>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="d-flex justify-content-between mt-4 pt-3 border-top">

@@ -24,10 +24,10 @@
         @if(request()->boolean('trashed'))
             <input type="hidden" name="trashed" value="1">
         @endif
-        <div class="col-md-5">
+        <div class="col-md-4">
             <input type="text" name="q" class="form-control" placeholder="Tìm theo món ăn, khách hàng hoặc nội dung..." value="{{ request('q') }}">
         </div>
-        <div class="col-md-3">
+        <div class="col-md-2">
             <select name="rating" class="form-select">
                 <option value="">Tất cả số sao</option>
                 @for($star = 5; $star >= 1; $star--)
@@ -40,6 +40,13 @@
                 <option value="">Tất cả trạng thái</option>
                 <option value="approved" {{ request('status') === 'approved' ? 'selected' : '' }}>Hiển thị</option>
                 <option value="hidden" {{ request('status') === 'hidden' ? 'selected' : '' }}>Đang ẩn</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <select name="reply_status" class="form-select">
+                <option value="">Trạng thái phản hồi</option>
+                <option value="unreplied" {{ request('reply_status') === 'unreplied' ? 'selected' : '' }}>Chưa phản hồi</option>
+                <option value="replied" {{ request('reply_status') === 'replied' ? 'selected' : '' }}>Đã phản hồi</option>
             </select>
         </div>
         <div class="col-md-2">
@@ -82,6 +89,14 @@
                         </td>
                         <td style="max-width: 320px;">
                             <div class="small text-dark">{{ $review->comment }}</div>
+                            @if($review->admin_reply)
+                                <div class="mt-2 p-2 rounded-3 bg-success-subtle border border-success-subtle small">
+                                    <span class="fw-bold text-success"><i class="bi bi-reply-fill me-1"></i>Phản hồi:</span>
+                                    <span>{{ \Illuminate\Support\Str::limit($review->admin_reply, 120) }}</span>
+                                </div>
+                            @else
+                                <span class="badge bg-warning-subtle text-dark border border-warning-subtle mt-1">Chưa phản hồi</span>
+                            @endif
                             @if($review->image)
                                 <a href="{{ $review->image }}" target="_blank" class="d-inline-block mt-1">
                                     <img src="{{ $review->image }}" alt="Ảnh đánh giá" class="rounded border" style="width: 48px; height: 48px; object-fit: cover;">
@@ -111,13 +126,18 @@
                                     </button>
                                 </form>
                             @else
-                                <form action="{{ route('admin.reviews.destroy', $review->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Xóa mềm đánh giá này?')">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3">
-                                        <i class="bi bi-trash"></i>
-                                    </button>
-                                </form>
+                                <div class="d-inline-flex gap-1">
+                                    <a href="{{ route('admin.reviews.show', $review->id) }}" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                                        <i class="bi bi-chat-left-text me-1"></i> {{ $review->admin_reply ? 'Xem / Sửa' : 'Trả lời' }}
+                                    </a>
+                                    <form action="{{ route('admin.reviews.destroy', $review->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Xóa mềm đánh giá này?')">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
                             @endif
                         </td>
                     </tr>

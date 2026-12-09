@@ -100,7 +100,7 @@
 
                 <!-- Quantity and Add Button -->
                 @if($product->stock_quantity > 0)
-                    <div class="d-flex align-items-center gap-3">
+                    <div class="d-flex flex-wrap align-items-center gap-3">
                         <div class="input-group" style="width: 140px;">
                             <button class="btn btn-outline-secondary" type="button" onclick="let q = document.getElementById('qty'); if(q.value > 1) q.value--;">-</button>
                             <input type="number" id="qty" name="quantity" class="form-control text-center fw-bold" value="1" min="1" max="{{ min(50, $product->stock_quantity) }}">
@@ -121,7 +121,7 @@
 
             <hr class="my-4">
 
-            <div class="d-flex gap-4 small text-muted">
+            <div class="d-flex flex-wrap gap-3 gap-md-4 small text-muted">
                 <div><i class="bi bi-check-circle-fill text-success me-1"></i> Chế biến nóng hổi ngay khi đặt</div>
                 <div><i class="bi bi-clock-history text-primary me-1"></i> Giao hàng trong 30 phút</div>
             </div>
@@ -157,7 +157,7 @@
             <div class="bg-light rounded-4 p-3 p-md-4 h-100">
                 <h6 class="fw-bold mb-3">Gửi đánh giá của bạn</h6>
                 @auth
-                    <form action="{{ route('products.reviews.store', $product->slug) }}" method="POST" enctype="multipart/form-data" id="reviewForm">
+                    <form action="{{ route('products.reviews.store', $product->slug) }}" method="POST" enctype="multipart/form-data" id="reviewForm" novalidate>
                         @csrf
                         <div class="mb-3">
                             <label class="form-label small fw-semibold d-block">Chọn số sao <span class="text-danger">*</span></label>
@@ -169,6 +169,7 @@
                                     </label>
                                 @endfor
                             </div>
+                            @error('rating')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                         </div>
 
                         <div class="mb-3">
@@ -237,6 +238,15 @@
                         @if($rev->image)
                             <div class="mt-2">
                                 <img src="{{ $rev->image }}" alt="Ảnh đánh giá" class="rounded-3 border" style="max-width: 140px; max-height: 110px; object-fit: cover;">
+                            </div>
+                        @endif
+                        @if($rev->admin_reply)
+                            <div class="mt-3 p-3 rounded-3 bg-light border-start border-4 border-danger">
+                                <div class="d-flex justify-content-between align-items-center small mb-1">
+                                    <strong class="text-danger"><i class="bi bi-reply-fill me-1"></i> Phản hồi từ TATA ({{ $rev->repliedBy?->name ?? 'Quản trị viên' }})</strong>
+                                    <span class="text-muted">{{ $rev->replied_at?->format('d/m/Y H:i') }}</span>
+                                </div>
+                                <div class="small text-dark" style="white-space: pre-line;">{{ $rev->admin_reply }}</div>
                             </div>
                         @endif
                     </div>

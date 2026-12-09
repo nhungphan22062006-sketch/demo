@@ -51,6 +51,13 @@
                     </div>
 
                     <div class="col-12">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="showCustomerEditPassword" data-toggle-password='input[name="password"],input[name="password_confirmation"]'>
+                            <label class="form-check-label small" for="showCustomerEditPassword">Hiện mật khẩu</label>
+                        </div>
+                    </div>
+
+                    <div class="col-12">
                         <label class="form-label fw-semibold small">Ảnh đại diện (tùy chọn)</label>
                         <div class="d-flex align-items-center gap-3">
                             @if($customer->avatar)
